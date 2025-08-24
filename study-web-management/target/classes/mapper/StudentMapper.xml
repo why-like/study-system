@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StudentMapper">
+    <insert id="addStudent">
+        INSERT INTO student
+        (name, no, gender, phone, id_card, is_college, address, degree, graduation_date, clazz_id, violation_count, violation_score, create_time, update_time)
+        VALUES
+        (#{name}, #{no}, #{gender}, #{phone}, #{idCard}, #{isCollege}, #{address}, #{degree}, #{graduationDate}, #{clazzId}, #{violationCount}, #{violationScore}, LOCALTIME, LOCALTIME)
+    </insert>
+
+    <update id="updateStudent">
+        UPDATE student
+        SET name = #{name},
+            no = #{no},
+            gender = #{gender},
+            phone = #{phone},
+            id_card = #{idCard},
+            is_college = #{isCollege},
+            address = #{address},
+            degree = #{degree},
+            graduation_date = #{graduationDate},
+            clazz_id = #{clazzId},
+            violation_count = #{violationCount},
+            violation_score = #{violationScore},
+            update_time = LOCALTIME
+        WHERE id = #{id}
+    </update>
+
+    <update id="handleViolation">
+        UPDATE student
+        SET violation_count = violation_count + 1,
+            violation_score = violation_score + #{score},
+            update_time = LOCALTIME
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteStudent">
+        DELETE FROM student WHERE id IN
+        <foreach item="id" collection="ids" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getAllStudent" resultType="org.example.pojo.Student">
+        SELECT student.*, clazz.name AS clazzName
+        FROM student
+        LEFT JOIN clazz ON student.clazz_id = clazz.id
+        <where>
+            <if test="name != null and name != ''">
+                AND student.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="clazzId != null and clazzId != ''">
+                AND clazz.id=#{clazzId}
+            </if>
+            <if test="degree != null and degree != ''">
+                AND student.degree = #{degree}
+            </if>
+        </where>
+        ORDER BY student.update_time DESC
+    </select>
+
+    <select id="getStudentById" resultType="org.example.pojo.Student">
+        SELECT * FROM student WHERE id = #{id}
+    </select>
+
+    <select id="getStudentDegreeData" resultType="java.util.Map">
+        SELECT (CASE degree
+                    WHEN 1 THEN '初中'
+                    WHEN 2 THEN '高中'
+                    WHEN 3 THEN '大专'
+                    WHEN 4 THEN '本科'
+                    WHEN 5 THEN '硕士'
+                    WHEN 6 THEN '博士'
+                    ELSE '其他'
+            END)        AS name,
+               COUNT(*) AS value
+        FROM student
+        GROUP BY degree
+        ORDER BY value DESC
+    </select>
+
+    <select id="getStudentCountData" resultType="java.util.Map">
+    SELECT
+        c.name AS name,
+        COUNT(s.id) AS value
+    FROM clazz c
+    LEFT JOIN student s ON c.id = s.clazz_id
+    GROUP BY c.id, c.name
+    ORDER BY value DESC
+</select>
+
+</mapper>
